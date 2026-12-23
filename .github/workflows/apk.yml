@@ -1,0 +1,20 @@
+name: APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test du jeu
+        run: node t.js
+      - name: Compilation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless
+          bash build.sh
+      - name: Publication
+        run: gh release create v1.1.${{ github.run_number }} out/BGS-Odyssea.apk --title "BGS Odyssea v1.1.${{ github.run_number }}" --notes "APK Android" --target ${{ github.sha }}
+        env:
+          GH_TOKEN: ${{ github.token }}
