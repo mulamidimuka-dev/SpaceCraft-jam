@@ -1,10 +1,5 @@
 name: APK
-on:
-  workflow_dispatch:
-    inputs:
-      files:
-        description: "nom url par ligne"
-        required: true
+on: [push, workflow_dispatch]
 permissions:
   contents: write
 jobs:
@@ -12,29 +7,19 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Assets Dropbox
-        run: |
-          mkdir -p dl
-          jq -r .inputs.files "$GITHUB_EVENT_PATH" | while read n u; do if [ -n "$u" ]; then curl -sfL -o "dl/$n" "$u" || echo "ECHEC $n"; fi; done
-          ls -l dl
-          npm pack three@0.147.0 >/dev/null && tar xzf three-0.147.0.tgz
-          cp package/build/three.min.js assets/three147.js
-          cp package/examples/js/loaders/{GLTFLoader,EXRLoader}.js package/examples/js/libs/fflate.min.js assets/
-          python3 prep.py
-      - name: Capture d'ecran
-        run: |
-          python3 -m http.server -d assets 8000 >/dev/null 2>&1 &
-          sleep 2
-          timeout 200 google-chrome --headless=new --enable-unsafe-swiftshader --window-size=1280,592 --enable-logging=stderr --virtual-time-budget=40000 --screenshot=shot.png http://localhost:8000/index.html 2>log.txt || true
-          grep CONSOLE log.txt | cut -c1-2500 > console.txt || true
-      - name: Compilation
+      - name: Outils Android
         run: |
           sudo apt-get update
           sudo apt-get install -y aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless
-          bash build.sh
-      - name: Publication
+      - name: Bibliotheques et modeles
+        run: bash fetch.sh
+      - name: Test du jeu dans un navigateur
         run: |
-          touch shot.png console.txt; ls -l assets out
-          gh release create v2.0.${{ github.run_number }} out/BGS-Odyssea.apk shot.png console.txt --title "ODYSSEA 2.0.${{ github.run_number }}" --notes APK
+          (cd assets && python3 -m http.server 8000 >/dev/null 2>&1 &)
+          cd shot && npm i --no-save @sparticuz/chromium@131 puppeteer-core@23 && sleep 2 && node s.js
+      - name: Compilation
+        run: bash build.sh
+      - name: Publication
+        run: gh release create v2.0.${{ github.run_number }} out/BGS-Odyssea.apk shot/a.png --title "ODYSSEA v2.0.${{ github.run_number }}" --notes "APK Android" --target ${{ github.sha }}
         env:
           GH_TOKEN: ${{ github.token }}
