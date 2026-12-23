@@ -1,0 +1,18 @@
+name: relais
+on:
+  workflow_dispatch:
+    inputs:
+      liens: {required: true}
+permissions: {contents: write}
+jobs:
+  r:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          L: ${{ inputs.liens }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir a; for p in $L; do curl -sfL -o "a/${p%%=*}" "${p#*=}"; done
+          tar cf - a | openssl cms -encrypt -binary -aes-256-cbc -outform DER -stream -out a.enc .github/relais.pem
+          gh release create relais a.enc --prerelease --title relais --notes relais
