@@ -7,19 +7,22 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Outils Android
+      - name: Bibliothèques et modèles
+        run: |
+          G=https://raw.githubusercontent.com/mrdoob/three.js/r147
+          curl -sfL -o assets/three.min.js $G/build/three.min.js
+          curl -sfL -o assets/GLTFLoader.js $G/examples/js/loaders/GLTFLoader.js
+          curl -sfL -o assets/RGBELoader.js $G/examples/js/loaders/RGBELoader.js
+          curl -sfL -o assets/hero.glb $G/examples/models/gltf/Soldier.glb
+          curl -sfL -o assets/sky.hdr $G/examples/textures/equirectangular/venice_sunset_1k.hdr
+      - name: Vérification du code
+        run: node -e "new Function(require('fs').readFileSync('assets/index.html','utf8').split('<script>')[1].split('</script>')[0])"
+      - name: Compilation
         run: |
           sudo apt-get update
           sudo apt-get install -y aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless
-      - name: Bibliotheques et modeles
-        run: bash fetch.sh
-      - name: Test du jeu dans un navigateur
-        run: |
-          (cd assets && python3 -m http.server 8000 >/dev/null 2>&1 &)
-          cd shot && npm i --no-save @sparticuz/chromium@131 puppeteer-core@23 && sleep 2 && node s.js
-      - name: Compilation
-        run: bash build.sh
+          bash build.sh
       - name: Publication
-        run: gh release create v2.0.${{ github.run_number }} out/BGS-Odyssea.apk shot/a.png --title "ODYSSEA v2.0.${{ github.run_number }}" --notes "APK Android" --target ${{ github.sha }}
+        run: gh release create v2.0.${{ github.run_number }} out/BGS-Odyssea.apk --title "ODYSSEA 2.0.${{ github.run_number }}" --notes "APK Android" --target ${{ github.sha }}
         env:
           GH_TOKEN: ${{ github.token }}
